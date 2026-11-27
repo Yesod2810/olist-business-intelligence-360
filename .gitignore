@@ -1,0 +1,15 @@
+﻿# Raw datasets
+data/raw/
+
+# Credentials
+.env
+.env.local
+*.pgpass
+
+# Python environments
+.venv/
+__pycache__/
+
+# Temporary files
+*.log
+*.tmp

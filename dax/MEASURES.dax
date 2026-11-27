@@ -1,0 +1,104 @@
+// POWER BI DESKTOP: create ONE measure at a time via Modeling > New measure.
+// The SQL mart views should be renamed in Power BI to exactly:
+// FactOrders, FactOrderItems, DimDate, DimCustomer, DimState, DimProduct, DimSeller.
+// Format currency as BRL; ratios as percentages. Use comma separators in en-US DAX locale.
+
+GMV (BRL) =
+CALCULATE (
+    SUM ( FactOrderItems[item_price_brl] ),
+    FactOrderItems[order_status] = "delivered"
+)
+
+Delivered Sales Orders =
+CALCULATE (
+    DISTINCTCOUNT ( FactOrderItems[order_id] ),
+    FactOrderItems[order_status] = "delivered"
+)
+
+AOV (BRL) =
+DIVIDE ( [GMV (BRL)], [Delivered Sales Orders] )
+
+Freight Charged (BRL) =
+CALCULATE (
+    SUM ( FactOrderItems[freight_value_brl] ),
+    FactOrderItems[order_status] = "delivered"
+)
+
+GMV Previous Year (BRL) =
+CALCULATE ( [GMV (BRL)], SAMEPERIODLASTYEAR ( DimDate[date] ) )
+
+GMV YoY (%) =
+DIVIDE ( [GMV (BRL)] - [GMV Previous Year (BRL)], [GMV Previous Year (BRL)] )
+
+GMV Previous Month (BRL) =
+CALCULATE ( [GMV (BRL)], DATEADD ( DimDate[date], -1, MONTH ) )
+
+GMV MoM (%) =
+DIVIDE ( [GMV (BRL)] - [GMV Previous Month (BRL)], [GMV Previous Month (BRL)] )
+
+All Orders =
+DISTINCTCOUNT ( FactOrders[order_id] )
+
+Delivered Orders =
+CALCULATE ( [All Orders], FactOrders[order_status] = "delivered" )
+
+Delivered Order Share (%) =
+DIVIDE ( [Delivered Orders], [All Orders] )
+
+Delivered With Deadline =
+CALCULATE (
+    [All Orders],
+    FactOrders[order_status] = "delivered",
+    NOT ISBLANK ( FactOrders[delivered_date] ),
+    NOT ISBLANK ( FactOrders[estimated_delivery_date] )
+)
+
+On Time Delivered Orders =
+COUNTROWS (
+    FILTER (
+        FactOrders,
+        FactOrders[order_status] = "delivered"
+            && NOT ISBLANK ( FactOrders[delivered_date] )
+            && NOT ISBLANK ( FactOrders[estimated_delivery_date] )
+            && FactOrders[delivered_date] <= FactOrders[estimated_delivery_date]
+    )
+)
+
+On Time Delivery Rate (%) =
+DIVIDE ( [On Time Delivered Orders], [Delivered With Deadline] )
+
+Avg Delivery Days =
+CALCULATE (
+    AVERAGE ( FactOrders[delivery_days] ),
+    FactOrders[order_status] = "delivered"
+)
+
+Avg Review Score =
+CALCULATE (
+    AVERAGE ( FactOrders[review_score] ),
+    FactOrders[order_status] = "delivered"
+)
+
+Customers With Delivered Orders =
+COUNTROWS (
+    FILTER (
+        VALUES ( DimCustomer[customer_unique_id] ),
+        CALCULATE ( [Delivered Orders] ) > 0
+    )
+)
+
+Repeat Customers =
+COUNTROWS (
+    FILTER (
+        VALUES ( DimCustomer[customer_unique_id] ),
+        CALCULATE ( [Delivered Orders] ) >= 2
+    )
+)
+
+Repeat Customer Rate (%) =
+DIVIDE ( [Repeat Customers], [Customers With Delivered Orders] )
+
+-- Note: repeat customers are assessed inside the current report filter context.
+-- Seller/product filters affect FactOrderItems sales measures but DO NOT affect
+-- FactOrders operational measures by design. Keep delivery metrics on Operations page.
+-- Avoid incomplete first/last months when interpreting MoM/YoY trends.
