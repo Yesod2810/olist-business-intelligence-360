@@ -1,34 +1,87 @@
 # Olist Business Intelligence 360°
-### End-to-end SQL + Power BI portfolio project
 
-> **Status: starter kit, not a finished dashboard.** This repository provides reproducible PostgreSQL raw-table definitions, SQL marts, data-quality checks, Power BI relationship specifications, example DAX, dashboard requirements, and a six-week delivery roadmap. It **does not** contain the Olist dataset, an executable `.pbix/.pbip`, screenshots of completed work, or validated business results.
+An end-to-end business intelligence portfolio project built using PostgreSQL, SQL, Power BI and DAX.
+
+## Project Objective
+
+Analyze historical e-commerce sales, customer purchasing behavior and delivery performance.
 
 ## Business problem
+
 How can an e-commerce marketplace improve decision-making across merchandise sales, repeat purchasing, and delivery performance using a trustworthy BI model?
 
 ### Analytic questions
+
 1. How do delivered merchandise sales and average order value change over time?
 2. Which categories, sellers, and customer states contribute most to GMV?
 3. How often do buyers return for another delivered order?
 4. Which delivered orders were late relative to the estimated delivery date?
 5. How does delivery timeliness correlate with customer review scores?
 
-## Stack
-PostgreSQL (SQL transforms and QA) → Power BI Desktop (Power Query, star schema, DAX, reporting) → GitHub (documentation and source control).
+## Executive Dashboard Preview
 
-## Source and license
-- **Original source**: [Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce)
-- **Historical coverage**: roughly 100k orders, 2016–2018; NOT a live 2026 data feed.
-- **Dataset license**: CC BY-NC-SA 4.0 — attribution, non-commercial use and share-alike conditions apply. See the license on the original data page. Do not repackage the raw CSVs here.
-- The package's example code/documentation may be reused independently; it does not change the source data's license.
+![Executive Overview](screenshots/01_executive_overview.png)
+
+## Key Business Insights
+
+### Insight 1 — Sales Concentration
+
+- Finding: Health & beauty is the largest merchandise category, but sales are broadly diversified.
+- Evidence: Delivered merchandise GMV is R$13.22 million across 96,478 orders; health & beauty contributes R$1.23 million (9.33%), and the top five categories contribute 43.83%.
+- Recommendation: Prioritize the leading categories while retaining a broad assortment strategy, since no single category dominates overall GMV.
+
+### Insight 2 — Customer Retention
+
+- Finding: Repeat purchasing is currently limited.
+- Evidence: 3.00% of customers with delivered orders are repeat customers (2,801 of 93,358 customers).
+- Recommendation: Create targeted post-purchase campaigns for first-time buyers to increase repeat order frequency.
+
+### Insight 3 — Delivery Performance
+
+- Finding: Most delivered orders meet their estimated delivery date.
+- Evidence: 89,936 of 96,470 orders with valid deadline fields were delivered on time, for an on-time delivery rate of 93.23%.
+- Recommendation: Investigate the remaining 6.77% for carrier, state, seller, and delay patterns, while protecting the processes that already meet deadlines.
+
+## Dashboard Gallery
+
+### 01 — Executive Overview
+
+![Executive Overview](screenshots/01_executive_overview.png)
+
+### 02 — Sales & Product Analytics
+
+![Sales Analytics](screenshots/02_sales_product.png)
+
+### 03 — Customer & Retention
+
+![Customer Analytics](screenshots/03_customer_retention.png)
+
+### 04 — Delivery & Experience
+
+![Delivery Analytics](screenshots/04_delivery_experience.png)
+
+### 05 — Data Quality & Methodology
+
+![Data Quality](screenshots/05_data_quality.png)
+
+## SQL vs DAX Validation
+
+| Metric | SQL | Power BI | Result |
+| --- | ---: | ---: | --- |
+| GMV | R$13,221,498.11 | R$13,221,498.11 | Match |
+| Delivered Orders | 96,478 | 96,478 | Match |
+| AOV | R$137.04 | R$137.04 | Match |
+| Repeat Customer Rate | 3.00% | 3.00% | Match |
+| On-Time Delivery Rate | 93.23% | 93.23% | Match |
 
 ## Quickstart (Windows PowerShell, PostgreSQL psql CLI)
+
 1. Install PostgreSQL, psql, and Power BI Desktop.
 2. Download the Olist archive from Kaggle and extract the eight CSVs named in `sql/02_load_csv.psql` into `data/raw/`. The geography CSV is optional and not used in this MVP.
 3. From repository root, run (adjust `postgres` username if yours differs):
 
 ```powershell
-createdb -U postgres olist_bi
+createdb -h localhost -p 6000 -U postgres olist_bi
 psql -h localhost -p 6000 -U postgres -d olist_bi -v ON_ERROR_STOP=1 -f sql/01_create_raw.sql
 psql -h localhost -p 6000 -U postgres -d olist_bi -v ON_ERROR_STOP=1 -f sql/02_load_csv.psql
 psql -h localhost -p 6000 -U postgres -d olist_bi -v ON_ERROR_STOP=1 -f sql/03_build_marts.sql
@@ -38,7 +91,7 @@ psql -h localhost -p 6000 -U postgres -d olist_bi -v ON_ERROR_STOP=1 -f sql/05_b
 
 > `createdb` / `psql` must be on PATH; if not, invoke them using the PostgreSQL `bin` directory. **Do not rerun the COPY file on already-loaded tables** unless you've deliberately truncated them: it appends data.
 
-4. In Power BI Desktop: **Home → Get data → PostgreSQL database**, server `localhost`, database `olist_bi`, choose **Import** and load these seven `mart` views:
+4. In Power BI Desktop: **Home → Get data → PostgreSQL database**, server `localhost:6000`, database `olist_bi`, choose **Import** and load these seven `mart` views:
    - `dim_date`, `dim_customer`, `dim_state`, `dim_product`, `dim_seller`
    - `fact_orders`, `fact_order_items`
    (Seven views in total.)
@@ -48,31 +101,8 @@ psql -h localhost -p 6000 -U postgres -d olist_bi -v ON_ERROR_STOP=1 -f sql/05_b
 8. QA against `sql/05_business_queries.sql`; only then add screenshots, insights and resume bullets.
 9. Use **File → Save as → Power BI project (.pbip)** in Desktop and save the project inside `powerbi/`. Git-track project metadata but not machine-specific caches.
 
-## Definitions / pitfalls
-| KPI | Definition |
-|---|---|
-| Merchandise GMV (BRL) | Sum of item `price` for `delivered` orders; excludes freight |
-| Delivered Sales Orders | Distinct orders with at least one item and `order_status='delivered'` |
-| AOV | Merchandise GMV / delivered sales orders |
-| On-time rate | Delivered date <= estimated date, among delivered orders with both dates |
-| Repeat purchase rate | Customers with >=2 delivered orders / customers with >=1 delivered order **within current filters** |
-| Average review | Mean of latest available review per delivered order (not per item) |
-
-**Important:** Merchandise GMV is not recognized accounting revenue, payment volume, margin or profit. Orders can have multiple items, multiple payments and multiple reviews. Do not naively join all raw tables. Operative order KPIs are not sliced by product/seller in the default model; see `docs/DATA_MODEL.md`.
-
-## Deliverable checklist
-- [ ] Raw dataset downloaded and source credited
-- [ ] SQL raw load and curated marts run successfully
-- [ ] QA documented and row-grain tests passed
-- [ ] Relationships checked in Power BI
-- [ ] DAX measures benchmarked to SQL
-- [ ] Five report pages built and cross-filtering tested
-- [ ] Insights supported by exact numbers and limitations
-- [ ] PBIP/PBIX and report screenshots exported
-- [ ] README updated with real findings and screenshots
-- [ ] CV/LinkedIn descriptions reflect *completed* features only
-
 ## Project structure
+
 ```text
 olist_bi_portfolio_starter/
 ├── README.md
@@ -95,3 +125,37 @@ olist_bi_portfolio_starter/
 ├── powerbi/                  # Save the actual PBIP/PBIX here later
 └── screenshots/              # Add actual dashboard screenshots later
 ```
+
+## Data Pipeline
+
+```mermaid
+flowchart TD
+   A["Olist CSV Dataset"] --> B["PostgreSQL Raw Tables"]
+   B --> C["SQL Transformations"]
+   C --> D["Data Marts: Facts & Dimensions"]
+   D --> E["Power BI Semantic Model"]
+   E --> F["DAX Measures"]
+   F --> G["5 Interactive Dashboards"]
+   C --> H["SQL Quality & KPI Validation"]
+   H -.-> F
+```
+
+## Star Schema
+
+![Power BI Star Schema](screenshots/06_star_schema.png)
+
+## Technology Stack
+
+- PostgreSQL (SQL transforms and QA)
+- SQL
+- Power BI Desktop (Power Query, star schema, DAX, reporting)
+- Power Query
+- DAX
+- Git and GitHub (documentation and source control)
+
+## Source and license
+
+- **Original source**: [Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce)
+- **Historical coverage**: roughly 100k orders, 2016–2018; NOT a live 2026 data feed.
+- **Dataset license**: CC BY-NC-SA 4.0 — attribution, non-commercial use and share-alike conditions apply. See the license on the original data page. Do not repackage the raw CSVs here.
+- The package's example code/documentation may be reused independently; it does not change the source data's license.
